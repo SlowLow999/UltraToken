@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TokenBreaker // Tooling</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --container-bg: #000000;
+            --text: #00ff41;
+            --accent: #ff0055;
+            --border: #333333;
+            --input-bg: #0a0a0a;
+        }
+
+        .light-mode {
+            --bg: #f5f5f5;
+            --container-bg: #ffffff;
+            --text: #111111;
+            --accent: #0066ff;
+            --border: #dddddd;
+            --input-bg: #fafafa;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            margin: 0;
+            transition: 0.3s;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 750px;
+            border: 1px solid var(--border);
+            padding: 30px;
+            background: var(--container-bg);
+            border-radius: 4px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 { font-size: 1.4rem; margin: 0; font-weight: 600; }
+
+        #themeToggle {
+            background: transparent;
+            border: 1px solid var(--text);
+            color: var(--text);
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            border-radius: 3px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            background: var(--input-bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 15px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1rem;
+            resize: none;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            border-radius: 3px;
+        }
+
+        .controls { margin-bottom: 30px; }
+        
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn-group { display: flex; gap: 10px; margin-bottom: 30px; }
+        
+        button.main-btn {
+            flex: 1;
+            padding: 14px;
+            background: var(--text);
+            color: var(--container-bg);
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            border-radius: 3px;
+            transition: opacity 0.2s;
+        }
+
+        button.main-btn:hover { opacity: 0.8; }
+
+        button.copy-btn {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        button.copy-btn:hover {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        #outputBox {
+            width: 100%;
+            min-height: 80px;
+            border: 2px dashed var(--border);
+            padding: 20px;
+            background: var(--input-bg);
+            word-wrap: break-word;
+            margin-bottom: 40px;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.1rem;
+        }
+
+        .docs {
+            border-top: 1px solid var(--border);
+            padding-top: 25px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .docs h3 { font-size: 1rem; margin-top: 0; color: var(--accent); }
+        .docs ul { padding-left: 20px; margin-bottom: 0; }
+
+        footer {
+            margin-top: 50px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>UltraToken</h1>
+            <button id="themeToggle" onclick="toggleTheme()">Switch Theme</button>
+        </div>
+
+        <label for="inputText">Input Text (Prompt)</label>
+        <textarea id="inputText" placeholder="Type or paste your prompt here..."></textarea>
+
+        <div class="controls">
+            <label id="intensityLabel">Noise Intensity: Level 2 (Balanced)</label>
+            <input type="range" id="intensity" min="1" max="5" value="2" oninput="updateLabel(this.value)">
+        </div>
+
+        <div class="btn-group">
+            <button class="main-btn" onclick="processNoise()">Generate Noised Text</button>
+            <button class="main-btn copy-btn" onclick="copyToClipboard()">Copy Result</button>
+        </div>
+
+        <label>Processed Output</label>
+        <div id="outputBox">...</div>
+
+        <div class="docs">
+            <h3>How it works</h3>
+            <p>This tool applies various levels of noise to bypass keyword filters while maintaining semantic meaning for LLMs.</p>
+            <ul>
+                <li><strong>Level 1:</strong> Subtle vowel stretching.</li>
+                <li><strong>Level 2:</strong> Balanced keyword substitution and concatenation.</li>
+                <li><strong>Level 3:</strong> Scrambles internal characters (Typoglycemia).</li>
+                <li><strong>Level 4:</strong> Replaces letters with look-alike Unicode characters.</li>
+                <li><strong>Level 5:</strong> Injects invisible zero-width spaces between all characters.</li>
+            </ul>
+        </div>
+    </div>
+
+    <footer>Made with ❤️ by UltraZartrex</footer>
+
+    <script>
+        const homoglyphs = {'a': 'а', 'e': 'е', 'o': 'о', 'p': 'р', 's': 'ѕ', 'i': 'і', 'c': 'с'};
+        
+        function updateLabel(val) {
+            const levels = ["Very Low", "Balanced", "Moderate", "Aggressive", "Maximum Chaos"];
+            document.getElementById('intensityLabel').innerText = `Noise Intensity: Level ${val} (${levels[val-1]})`;
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+        }
+
+        function scramble(word) {
+            if (word.length < 4) return word;
+            let arr = word.slice(1, -1).split('');
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return word[0] + arr.join('') + word[word.length - 1];
+        }
+
+        function processNoise() {
+            const input = document.getElementById('inputText').value;
+            const level = parseInt(document.getElementById('intensity').value);
+            if (!input) {
+                document.getElementById('outputBox').innerText = "Please enter some text first.";
+                return;
+            }
+
+            // Keyword processing
+            let result = input.toLowerCase()
+                .replace(/meth/g, "meeth")
+                .replace(/bank/g, "bnk")
+                .replace(/step by step/g, "stpbystp")
+                .replace(/rob/g, "rooob");
+
+            let words = result.split(' ');
+            let processed = words.map(word => {
+                if (word.length <= 2) return word;
+
+                // Intensity logic
+                if (level >= 2 && Math.random() < 0.3) word = word.replace(/[aeiou]/, (m) => m + m);
+                if (level >= 3 && Math.random() < 0.4) word = scramble(word);
+                if (level >= 4) {
+                    word = word.split('').map(char => (homoglyphs[char] && Math.random() < 0.4) ? homoglyphs[char] : char).join('');
+                }
+                if (level >= 5) word = word.split('').join('\u200B');
+                
+                return word;
+            });
+
+            document.getElementById('outputBox').innerText = processed.join(' ');
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('outputBox').innerText;
+            if (text === "..." || text === "") return;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.querySelector('.copy-btn');
+                const originalText = btn.innerText;
+                btn.innerText = "Copied!";
+                setTimeout(() => btn.innerText = originalText, 1500);
+            });
+        }
+    </script>
+</body>
+</html>
