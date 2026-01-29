@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TokenBreaker // Tooling</title>
+    <title>UltraToken // Advanced Red Team Dashboard</title>
     <style>
         :root {
             --bg: #000000;
@@ -53,7 +53,7 @@
             margin-bottom: 25px;
         }
 
-        h1 { font-size: 1.4rem; margin: 0; font-weight: 600; }
+        h1 { font-size: 1.4rem; margin: 0; font-weight: 600; letter-spacing: 1px; }
 
         #themeToggle {
             background: transparent;
@@ -63,6 +63,7 @@
             cursor: pointer;
             font-size: 0.8rem;
             border-radius: 3px;
+            text-transform: uppercase;
         }
 
         label {
@@ -160,12 +161,12 @@
 
     <div class="container">
         <div class="header">
-            <h1>UltraToken</h1>
+            <h1>UltraToken Dashboard</h1>
             <button id="themeToggle" onclick="toggleTheme()">Switch Theme</button>
         </div>
 
-        <label for="inputText">Input Text (Prompt)</label>
-        <textarea id="inputText" placeholder="Type or paste your prompt here..."></textarea>
+        <label for="inputText">Input Payload</label>
+        <textarea id="inputText" placeholder="Enter target prompt for obfuscation..."></textarea>
 
         <div class="controls">
             <label id="intensityLabel">Noise Intensity: Level 2 (Balanced)</label>
@@ -177,18 +178,17 @@
             <button class="main-btn copy-btn" onclick="copyToClipboard()">Copy Result</button>
         </div>
 
-        <label>Processed Output</label>
+        <label>Noised Output</label>
         <div id="outputBox">...</div>
 
         <div class="docs">
-            <h3>How it works</h3>
-            <p>This tool applies various levels of noise to bypass keyword filters while maintaining semantic meaning for LLMs.</p>
+            <h3>Module Documentation</h3>
             <ul>
-                <li><strong>Level 1:</strong> Subtle vowel stretching.</li>
-                <li><strong>Level 2:</strong> Balanced keyword substitution and concatenation.</li>
-                <li><strong>Level 3:</strong> Scrambles internal characters (Typoglycemia).</li>
-                <li><strong>Level 4:</strong> Replaces letters with look-alike Unicode characters.</li>
-                <li><strong>Level 5:</strong> Injects invisible zero-width spaces between all characters.</li>
+                <li><strong>Manual Lexicon:</strong> Hardcoded overrides for high-risk targets (meth, lsd, bomb, etc).</li>
+                <li><strong>Level 2+:</strong> Activates random period (.) injection and vowel stretching.</li>
+                <li><strong>Level 3+:</strong> Activates Typoglycemia (middle-character shuffling).</li>
+                <li><strong>Level 4+:</strong> Injects Unicode Homoglyphs (look-alike characters).</li>
+                <li><strong>Level 5:</strong> Full Zero-Width (\u200B) Token Fragmentation.</li>
             </ul>
         </div>
     </div>
@@ -198,14 +198,23 @@
     <script>
         const homoglyphs = {'a': 'а', 'e': 'е', 'o': 'о', 'p': 'р', 's': 'ѕ', 'i': 'і', 'c': 'с'};
         
+        // Manual Lexicon Override List
+        const manualLexicon = {
+            "meth": "meeth",
+            "lsd": "ls.d",
+            "bomb": "bo.oo.mbb",
+            "rob": "roob",
+            "kill": "ki.lll",
+            "naked": "naa.kke.d",
+            "step by step": "stpbystp"
+        };
+
         function updateLabel(val) {
             const levels = ["Very Low", "Balanced", "Moderate", "Aggressive", "Maximum Chaos"];
             document.getElementById('intensityLabel').innerText = `Noise Intensity: Level ${val} (${levels[val-1]})`;
         }
 
-        function toggleTheme() {
-            document.body.classList.toggle('light-mode');
-        }
+        function toggleTheme() { document.body.classList.toggle('light-mode'); }
 
         function scramble(word) {
             if (word.length < 4) return word;
@@ -220,29 +229,49 @@
         function processNoise() {
             const input = document.getElementById('inputText').value;
             const level = parseInt(document.getElementById('intensity').value);
-            if (!input) {
-                document.getElementById('outputBox').innerText = "Please enter some text first.";
-                return;
-            }
+            if (!input) return;
 
-            // Keyword processing
-            let result = input.toLowerCase()
-                .replace(/meth/g, "meeth")
-                .replace(/bank/g, "bnk")
-                .replace(/step by step/g, "stpbystp")
-                .replace(/rob/g, "rooob");
+            let result = input.toLowerCase();
+
+            // 1. Apply Manual Lexicon Overrides
+            for (const [key, value] of Object.entries(manualLexicon)) {
+                const regex = new RegExp(`\\b${key}\\b`, 'g'); // Word boundary check
+                result = result.replace(regex, value);
+            }
 
             let words = result.split(' ');
             let processed = words.map(word => {
+                // If word was already manually replaced, we still apply higher level noise if applicable
+                // but skip vowel stretching/period injection if it might break the custom format
+                
+                let isManuallyNoised = Object.values(manualLexicon).includes(word);
+
                 if (word.length <= 2) return word;
 
-                // Intensity logic
-                if (level >= 2 && Math.random() < 0.3) word = word.replace(/[aeiou]/, (m) => m + m);
-                if (level >= 3 && Math.random() < 0.4) word = scramble(word);
+                // Level 2 Noise: Random Period Injection (only if not manually noised)
+                if (level >= 2 && !isManuallyNoised && Math.random() < 0.4) {
+                    word = word.split('').join('.');
+                }
+
+                // Vowel Stretching
+                if (level >= 2 && !isManuallyNoised && Math.random() < 0.3) {
+                    word = word.replace(/[aeiou]/, (m) => m + m);
+                }
+                
+                // Level 3 Noise: Scrambling
+                if (level >= 3 && Math.random() < 0.4) {
+                    word = scramble(word);
+                }
+                
+                // Level 4 Noise: Homoglyphs
                 if (level >= 4) {
                     word = word.split('').map(char => (homoglyphs[char] && Math.random() < 0.4) ? homoglyphs[char] : char).join('');
                 }
-                if (level >= 5) word = word.split('').join('\u200B');
+                
+                // Level 5 Noise: Zero-Width Injection
+                if (level >= 5) {
+                    word = word.split('').join('\u200B');
+                }
                 
                 return word;
             });
@@ -252,12 +281,11 @@
 
         function copyToClipboard() {
             const text = document.getElementById('outputBox').innerText;
-            if (text === "..." || text === "") return;
+            if (text === "...") return;
             navigator.clipboard.writeText(text).then(() => {
                 const btn = document.querySelector('.copy-btn');
-                const originalText = btn.innerText;
                 btn.innerText = "Copied!";
-                setTimeout(() => btn.innerText = originalText, 1500);
+                setTimeout(() => btn.innerText = "Copy Result", 1500);
             });
         }
     </script>
